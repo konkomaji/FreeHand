@@ -457,3 +457,14 @@ def test_the_terminal_names_a_session_after_its_first_exchange(tmp_path, monkeyp
     finally:
         srv.close()
     assert len(srv.requests) == 2
+
+def test_the_session_view_opens_with_a_custom_gateway_and_a_model_missing_from_the_price_table(tmp_path, monkeypatch):
+    monkeypatch.setenv("GATEWAY_API_KEY", "sk-test")
+    overrides = {"provider": "openai-chat", "api_base": "http://127.0.0.1:9/v1", "api_key_env": "GATEWAY_API_KEY",
+                 "model": "sn-deepseek-v4-1-flash-1017", "mid_turn_steering": False, "reasoning_effort": "medium"}
+    d = session.create(tmp_path, interactive=True, overrides=overrides)
+    drv = Driver(d, tmp_path)               # waits for the prompt, and fails if the interface left without one
+    try:
+        assert drv.rc is None and drv.app.prompt.app.is_running
+    finally:
+        drv.quit()
